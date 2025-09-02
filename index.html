@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gửi bé iu — Năm học mới</title>
+<style>
+  :root{
+    --bg1:#071021; --bg2:#0b1830;
+    --accent:#ff6b9a; --white: #fff;
+  }
+  *{box-sizing:border-box}
+  html,body{
+    height:100%;
+    margin:0;
+    font-family:Inter,Segoe UI,Roboto,Arial;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:var(--white);
+    overflow:hidden;
+  }
+  .stage{
+    position:relative;
+    width:100%;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    z-index: 10;
+  }
+  
+  /* faded lyric background */
+  .bg-lyrics-wrap{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+    z-index:1;
+    overflow:hidden;
+    user-select:none;
+  }
+  .bg-lyrics{
+    max-width: 80vw;
+    opacity:0.1;
+    color:var(--white);
+    font-weight:700;
+    font-size:clamp(30px,6vw,70px);
+    text-align:center;
+    line-height:1.3;
+    user-select:none;
+    filter: brightness(0.6);
+  }
+
+  /* hearts background */
+  .hearts{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    overflow:hidden;
+    z-index: 0;
+  }
+
+  /* central card */
+  .card{
+    position:relative;
+    z-index: 5;
+    max-width:720px;
+    width:100%;
+    padding:20px 30px;
+    border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,255,255,0.05),rgba(255,255,255,0.02));
+    backdrop-filter:blur(6px);
+    text-align:center;
+    box-shadow:0 10px 30px rgba(2,6,23,0.6);
+  }
+  h1{
+    margin:0 0 14px;
+    font-size:clamp(20px,3.4vw,34px);
+    user-select:none;
+  }
+  #lyricLine{
+    min-height:4.5em;
+    font-size:clamp(28px,4vw,38px);
+    font-weight:700;
+    color:var(--accent);
+    user-select:none;
+    margin-bottom: 12px;
+    transition: opacity .3s;
+  }
+  
+  /* start button */
+  .btn{
+    appearance:none;
+    border:0;
+    padding:12px 18px;
+    border-radius:999px;
+    background:linear-gradient(90deg,#ff88ad,#ff517f);
+    color:#fff;
+    font-weight:800;
+    cursor:pointer;
+    box-shadow:0 8px 22px rgba(255,81,127,0.18);
+    user-select:none;
+    transition: background-color .3s;
+    font-size: 16px;
+  }
+  .btn:hover {
+    background-color:#ff3a6a;
+  }
+  .controls{
+    margin-top:14px;
+    display:flex;
+    gap:12px;
+    justify-content:center;
+  }
+  .small{
+    font-size:13px;
+    color:rgba(255,255,255,0.7);
+    margin-top:10px;
+    user-select:none;
+  }
+
+  /* arrow */
+  .arrow-left {
+    display:inline-block;
+    width: 20px; height: 20px;
+    border: solid var(--accent);
+    border-width: 0 4px 4px 0;
+    padding: 4px;
+    transform: rotate(135deg);
+    margin-left: 6px;
+    user-select:none;
+  }
+
+  /* emoji styles */
+  .emoji {
+    font-size: 5rem;
+    user-select:none;
+    pointer-events:none;
+  }
+
+  /* Water overlay for "không" */
+  #waterOverlay {
+    position: fixed;
+    bottom: -50%;
+    left: 0;
+    width: 100vw;
+    height: 150vh;
+    background: linear-gradient(180deg, #5bc0decc 0%, #2980b9ee 100%);
+    opacity: 0;
+    z-index: 20;
+    pointer-events: none;
+    filter: brightness(1.1);
+    overflow: hidden;
+  }
+
+  /* Bubble style inside water */
+  .bubble {
+    position: absolute;
+    background: rgba(255,255,255,0.7);
+    border-radius: 50%;
+    opacity: 0.7;
+    animation: bubbleRise 6s infinite ease-in;
+    pointer-events:none;
+  }
+  @keyframes bubbleRise {
+    0% {transform: translateY(100%);}
+    100% {transform: translateY(-150%);}
+  }
+
+  /* Canvas for background hearts */
+  #heartCanvas {
+    position: fixed;
+    top:0; left:0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+  }
+</style>
+</head>
+<body>
+
+  <canvas id="heartCanvas"></canvas>
+
+  <div class="stage">
+    <!-- faded lyric background -->
+    <div class="bg-lyrics-wrap" aria-hidden="true">
+      <div id="bgLyrics" class="bg-lyrics"></div>
+    </div>
+
+    <!-- main card -->
+    <div class="card" role="main" aria-live="polite">
+      <h1>♥ Gửi bé iu trước năm học mới ♥</h1>
+
+      <!-- lyric message area (center) -->
+      <div id="lyricLine">Nhấn "Bấm vào điii ❤️" để bắt đầu</div>
+
+      <!-- initial controls -->
+      <div class="controls" id="initialControls">
+        <button id="startBtn" class="btn">Bấm vào điii ❤️ <span class="arrow-left"></span></button>
+      </div>
+
+      <!-- remember controls (appear after wish ends) -->
+      <div class="controls" id="rememberControls" style="display:none">
+        <button id="rememberBtn" class="btn">❤️ Nhớ tớ không</button>
+      </div>
+
+      <!-- yes/no buttons after click remember -->
+      <div class="controls" id="yesNoControls" style="display:none">
+        <button id="yesBtn" class="btn">Có =))</button>
+        <button id="noBtn" class="btn">Không =((</button>
+      </div>
+
+      <div class="small">Thay <code>nơi này có anh.mp3</code> bằng file MP3 hợp pháp của bạn. Nếu trình duyệt chặn autoplay, bấm nút.</div>
+
+    </div>
+  </div>
+
+  <div id="waterOverlay"></div>
+
+<script>
+const lyricText = `Em là ai từ đâu bước đến nơi đây dịu dàng chân phương
+Em là ai tựa như ánh nắng ban mai ngọt ngào trong sương
+Ngắm em thật lâu
+Con tim anh yếu mềm
+Đắm say từ phút đó
+Từng giây trôi yêu thêm
+Bao ngày qua bình minh đánh thức xua tan bộn bề nơi anh (bộn về nơi anh)
+Bao ngày qua niềm thương nỗi nhớ bay theo bầu trời trong xanh (bầu trời trong xanh)
+Liếc đôi hàng mi (hàng mi)
+Mong manh anh thẫn thờ (thẫn thờ)
+Muốn hôn nhẹ mái tóc
+Bờ môi em anh mơ
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Gió mang câu tình ca
+Ngàn ánh sao vụt qua nhẹ ôm lấy em (yêu em thương em con tim anh chân thành)
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Khép đôi mi thật lâu
+Nguyện mãi bên cạnh nhau yêu say đắm như ngày đầu
+Mùa xuân đến bình yên
+Cho anh những giấc mơ
+Hạ lưu giữ ngày mưa
+Ngọt ngào nên thơ
+Mùa thu lá vàng rơi
+Đông sang anh nhớ em
+Tình yêu bé nhỏ xin
+Dành tặng riêng em
+Còn đó tiếng nói ấy bên tai vấn vương bao ngày qua
+Ánh mắt bối rối nhớ thương bao ngày qua
+Yêu em anh thẫn thờ
+Con tim bâng khuâng đâu có ngờ
+Chẳng bao giờ phải mong chờ
+Đợi ai trong chiều hoàng hôn mờ
+Đắm chìm hòa vào vần thơ
+Ngắm nhìn khờ dại mộng mơ
+Đừng bước vội vàng rồi làm ngơ
+Lạnh lùng đó làm bộ dạng thờ ơ
+Nhìn anh đi em nha
+Hướng nụ cười cho riêng anh nha
+Đơn giản là yêu
+Con tim anh lên tiếng thôi
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Gió mang câu tình ca
+Ngàn ánh sao vụt qua nhẹ ôm lấy em (yêu em thương em con tim anh chân thành)
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Khép đôi mi thật lâu
+Nguyện mãi bên cạnh nhau yêu say đắm như ngày đầu
+Mùa xuân đến bình yên
+Cho anh những giấc mơ
+Hạ lưu giữ ngày mưa
+Ngọt ngào nên thơ
+Mùa thu lá vàng rơi
+Đông sang anh nhớ em
+Tình yêu bé nhỏ xin
+Dành tặng riêng em
+Oh-oh-oh-oh nhớ thương em
+Oh-oh-oh-oh nhớ thương em lắm
+Ah phía sau chân trời
+Có ai băng qua lối về
+Cùng em đi trên đoạn đường dài
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Gió mang câu tình ca
+Ngàn ánh sao vụt qua nhẹ ôm lấy em (yêu em thương em con tim anh chân thành)
+Cầm tay anh dựa vai anh
+Kề bên anh nơi này có anh
+Khép đôi mi thật lâu
+Nguyện mãi bên cạnh nhau yêu say đắm như ngày đầu
+Mùa xuân đến bình yên
+Cho anh những giấc mơ
+Hạ lưu giữ ngày mưa
+Ngọt ngào nên thơ
+Mùa thu lá vàng rơi
+Đông sang anh nhớ em
+Tình yêu bé nhỏ xin
+Dành tặng riêng em`;
+
+const wishes = [
+  "Chúc cậu năm học mới tràn đầy niềm vui và tiếng cười.",
+  "Học giỏi hơn, dễ thương hơn và luôn tự tin nhé.",
+  "Dù có khó khăn, tớ vẫn luôn ở bên cạnh cậu.",
+  "Cùng nhau cố gắng và cùng nhau tiến bộ.",
+  "yeucaunhieuuu=))"
+];
+
+const audio = new Audio('your-song.mp3');
+audio.preload = 'auto';
+
+const lyricLine = document.getElementById('lyricLine');
+const startBtn = document.getElementById('startBtn');
+const initialControls = document.getElementById('initialControls');
+const rememberControls = document.getElementById('rememberControls');
+const rememberBtn = document.getElementById('rememberBtn');
+const yesNoControls = document.getElementById('yesNoControls');
+const yesBtn = document.getElementById('yesBtn');
+const noBtn = document.getElementById('noBtn');
+const bgLyrics = document.getElementById('bgLyrics');
+const waterOverlay = document.getElementById('waterOverlay');
+
+let wishIndex = 0;
+let lyricIndex = 0;
+let wishTimer = null;
+let lyricTimer = null;
+
+// Tách lyric bài thành từng câu
+const lyricLines = lyricText.split('\n').map(line => line.trim()).filter(line => line.length > 0);
+
+// Hiển thị từng câu lời chúc chậm
+const wishInterval = 4000; // 4 giây
+const lyricInterval = 4000;
+
+// Hiển thị lời chúc tiếp theo
+function showNextWish() {
+  lyricLine.style.opacity = 0;
+  setTimeout(() => {
+    lyricLine.textContent = wishes[wishIndex];
+    lyricLine.style.opacity = 1;
+    wishIndex++;
+    if (wishIndex >= wishes.length) {
+      clearInterval(wishTimer);
+      rememberControls.style.display = 'flex';
+      lyricLine.textContent = "yeucaunhieuuu=))";
+    }
+  }, 300);
+}
+
+// Hiển thị lyric nền mờ to
+function showNextLyric() {
+  bgLyrics.style.opacity = 0;
+  setTimeout(() => {
+    bgLyrics.textContent = lyricLines[lyricIndex];
+    bgLyrics.style.opacity = 0.1;
+    lyricIndex++;
+    if (lyricIndex >= lyricLines.length) {
+      lyricIndex = 0;
+    }
+  }, 300);
+}
+
+startBtn.addEventListener('click', async () => {
+  initialControls.style.display = 'none';
+  wishIndex = 0;
+  lyricIndex = 0;
+
+  try {
+    await audio.play();
+  } catch(e) {
+    console.warn("Không thể phát nhạc tự động, vui lòng nhấn nút play.");
+  }
+  showNextWish();
+  wishTimer = setInterval(showNextWish, wishInterval);
+
+  showNextLyric();
+  lyricTimer = setInterval(showNextLyric, lyricInterval);
+});
+
+// Khi nhấn "Nhớ tớ không"
+rememberBtn.addEventListener('click', () => {
+  rememberControls.style.display = 'none';
+  yesNoControls.style.display = 'flex';
+  lyricLine.textContent = 'Chọn có hay không nhé =))';
+});
+
+// Nút "Có"
+yesBtn.addEventListener('click', () => {
+  yesNoControls.style.display = 'none';
+  lyricLine.textContent = 'Chúng mình giống nhau ghê =))';
+  // Show cảm ơn rồi trái tim phủ hết
+  setTimeout(() => {
+    lyricLine.textContent = 'Cảm ơn cậu đã đồng hành cùng tớ!';
+    launchManyHearts(100000);
+    setTimeout(() => {
+      window.close(); // hoặc window.location.href = 'about:blank';
+    }, 7000);
+  }, 4000);
+});
+
+// Nút "Không"
+noBtn.addEventListener('click', () => {
+  yesNoControls.style.display = 'none';
+  lyricLine.textContent = '😭';
+  showWaterEffect();
+});
+
+// --- Water effect ---
+function showWaterEffect() {
+  waterOverlay.style.opacity = 1;
+  let position = -50; // start bottom -50%
+  let bubbles = [];
+  function createBubble(){
+    const b = document.createElement('div');
+    b.classList.add('bubble');
+    const size = Math.random()*15+10;
+    b.style.width = size + 'px';
+    b.style.height = size + 'px';
+    b.style.left = Math.random()*100 + 'vw';
+    b.style.bottom = '0';
+    b.style.animationDuration = (5 + Math.random()*5) + 's';
+    waterOverlay.appendChild(b);
+    bubbles.push(b);
+    setTimeout(() => {
+      b.remove();
+      bubbles = bubbles.filter(x => x !== b);
+    }, 6000);
+  }
+
+  const bubbleInterval = setInterval(createBubble, 300);
+
+  // Animate rising water
+  const riseInterval = setInterval(() => {
+    position += 0.6; // increase bottom %
+    waterOverlay.style.bottom = position + '%';
+    if(position >= 0){
+      clearInterval(riseInterval);
+      clearInterval(bubbleInterval);
+      setTimeout(() => {
+        shakeScreenAndClose();
+      }, 3000);
+    }
+  }, 50);
+}
+
+// Rung màn hình rồi đóng web
+function shakeScreenAndClose() {
+  let count = 0;
+  const stage = document.querySelector('.stage');
+  const interval = setInterval(() => {
+    const x = (Math.random()-0.5)*10;
+    const y = (Math.random()-0.5)*10;
+    stage.style.transform = `translate(${x}px,${y}px)`;
+    count++;
+    if(count > 30){
+      clearInterval(interval);
+      stage.style.transform = '';
+      window.close();
+    }
+  }, 50);
+}
+
+// Canvas setup - Hearts background with round hearts (no distortion)
+const heartCanvas = document.getElementById('heartCanvas');
+const ctx = heartCanvas.getContext('2d');
+
+function resizeCanvas() {
+  heartCanvas.width = window.innerWidth;
+  heartCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Heart class
+class Heart {
+  constructor(){
+    this.x = Math.random() * heartCanvas.width;
+    this.y = heartCanvas.height + 30 + Math.random() * 100;
+    this.size = 15 + Math.random() * 15;
+    this.speed = 0.6 + Math.random() * 1.2;
+    this.opacity = 1;
+    this.angle = 0;
+    this.spinSpeed = (Math.random() - 0.5) * 0.06;
+    this.color = `rgba(255, 107, 154, ${this.opacity})`;
+  }
+  draw(){
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+    ctx.fillStyle = this.color;
+    ctx.beginPath();
+    const s = this.size / 2;
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(0, -s * 0.7, -s, -s * 0.7, -s, 0);
+    ctx.bezierCurveTo(-s, s * 0.7, 0, s * 0.9, 0, s * 1.5);
+    ctx.bezierCurveTo(0, s * 0.9, s, s * 0.7, s, 0);
+    ctx.bezierCurveTo(s, -s * 0.7, 0, -s * 0.7, 0, 0);
+    ctx.fill();
+    ctx.restore();
+  }
+  update(){
+    this.y -= this.speed;
+    this.angle += this.spinSpeed;
+    this.opacity -= 0.004;
+    this.color = `rgba(255, 107, 154, ${this.opacity})`;
+  }
+}
+
+let hearts = [];
+
+function launchHearts(num=30){
+  for(let i=0; i<num; i++){
+    hearts.push(new Heart());
+  }
+}
+
+function animateHearts(){
+  ctx.clearRect(0, 0, heartCanvas.width, heartCanvas.height);
+  for(let i = hearts.length - 1; i >= 0; i--){
+    const h = hearts[i];
+    h.update();
+    if(h.opacity <= 0) hearts.splice(i, 1);
+    else h.draw();
+  }
+  requestAnimationFrame(animateHearts);
+}
+
+// liên tục thêm trái tim nền
+setInterval(() => {
+  launchHearts(5);
+}, 200);
+
+animateHearts();
+
+// Hàm tạo nhiều trái tim phủ toàn màn hình (cho nút có)
+function launchManyHearts(amount=75000){
+  let count = 0;
+  const interval = setInterval(() => {
+    launchHearts(10);
+    count += 10;
+    if(count >= amount){
+      clearInterval(interval);
+    }
+  }, 30);
+}
+</script>
+
+</body>
+</html>
